@@ -91,6 +91,7 @@ AI was used to explain SQL concepts, check our implementation, review queries an
 
 ### What we used it for (Jackson: F0, F7, genre cycle trigger)
 
+- **Bulk data for F0.** AI wrote `db/data/generate_bulk.py`, a short script that generates `users_bulk.csv` and `ratings_bulk.csv` so we didn't have to type thousands of rows by hand. It includes two deliberately bad rows so `LOAD DATA` can show a rejection. Jackson edited the script (including the usernames) and generated the final CSVs himself.
 
 ### How this did not replace our own learning
 
