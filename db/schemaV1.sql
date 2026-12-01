@@ -99,4 +99,20 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'release_date cannot be in the future';
     END IF;
 END//
+
+-- TA feedback: block cycles in the genre hierarchy (A->B->A)
+CREATE TRIGGER trg_genre_parent_update BEFORE UPDATE ON GENRE
+FOR EACH ROW
+BEGIN
+	DECLARE cur INT DEFAULT NEW.parent_genre_id;
+    WHILE cur IS NOT NULL DO
+		IF cur = NEW.genre_id THEN 
+			SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a genre cannot be its own ancestor';
+        END IF; 
+        -- a subquery returns NULL if the parent doesn't exist, so the loop stops and the FK check then gives 1452
+        -- (SELECT ... INTO leaves cur unchanged when no row is found, which looped forever)
+        SET cur = (SELECT parent_genre_id FROM GENRE WHERE genre_id = cur);
+    END WHILE; 
+END//
+
 DELIMITER ;

@@ -62,6 +62,16 @@ For a normal album, the album artist and the song's primary artist are the same 
 - role as a separate lookup table (rejected). Role has two values, so we used an ENUM('primary', 'featured') with a default of 'primary'. The trade-off is that adding a role later such as producer needs an ALTER TABLE, and ENUM is MySQL-specific.
 - Total participation of Song in Performed by (known limitation). Every song should have at least one artist, but a plain constraint can't enforce it because the song row has to exist before its SONG_ARTIST row. This would have to be checked by the application, so the schema allows a song with no artist.
 
+### 9. Correctness: cycles in genres table (changed)
+
+- The TA asked whether genre A could be the parent of B while B is also the parent of A. In Sprint 2 the answer was yes. The CHECK `chk_genre_different_parent` only stops a genre being its own direct parent, and the foreign key only checks that the parent exists. Each row on its own looked valid, so a loop like Rock → Soft Rock → Rock could be saved. A cycle breaks the meaning of a hierarchy: following parents upward from Soft Rock would never reach a top-level genre.
+
+- Change: we added the trigger `trg_genre_parent_update` (BEFORE UPDATE on GENRE). When a genre's parent changes, it starts at the new parent and walks up the chain one parent at a time. If it reaches the genre being changed, the update would create a cycle, so it is rejected with "a genre cannot be its own ancestor". If it reaches a top-level genre (parent NULL), the update is allowed.
+
+- The trigger is only on UPDATE. A newly inserted genre has no sub-genres yet, so no chain can lead back to it, and the one insert case that could loop (a genre as its own parent) is already caught by the CHECK.
+
+- Tested in `db/tests.sql`: setting Rock's parent to Soft Rock (Rock → Soft Rock → Rock) fails with error 1644, setting Rock's parent to Emo (Rock → Emo → Punk Rock → Rock) fails with 1644, and setting Grunge's parent to Rock is allowed. Setting Grunge's parent to a genre that doesn't exist (999) fails with the normal foreign key error 1452. An earlier version of the trigger used `SELECT ... INTO` to move up the chain, which leaves the variable unchanged when no row is found, so a missing parent made the loop run forever; it now uses `SET cur = (SELECT ...)`, which gives NULL and ends the loop.
+
 ## Second pass on the new parts
 
 - TRACK: a weak entity makes sense here because a track number like "track 3" means nothing without its album. Its key is (album_id, track_number). We didn't give it its own track_id since that would hide that a track depends on its album.

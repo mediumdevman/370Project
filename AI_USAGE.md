@@ -85,3 +85,14 @@ The design decisions this sprint were made by the team: adding TRACK as a weak e
 The team made the design decisions and determined how each competency would be demonstrated. In particular, the decision to introduce `SONG_ARTIST` came from our own evaluation of the TA's feedback and our existing database design. The team chose the relationship structure, primary and featured artist roles, and the associated foreign key and deletion rules.
 
 AI was used to explain SQL concepts, check our implementation, review queries and constraints, and troubleshoot errors. We reviewed the suggested changes, ran the SQL scripts and tests ourselves, and checked the results against our expected outputs. The team remains responsible for understanding the queries, database design, and implementation decisions demonstrated in this submission.
+## Sprint 3
+
+**Tool:** Claude (Anthropic)
+
+### What we used it for (Jackson: F0, F7, genre cycle trigger)
+
+- **Bulk data for F0.** AI wrote `db/data/generate_bulk.py`, a short script that generates `users_bulk.csv` and `ratings_bulk.csv` so we didn't have to type thousands of rows by hand. It includes two deliberately bad rows so `LOAD DATA` can show a rejection. Jackson edited the script (including the usernames) and generated the final CSVs himself.
+
+### How this did not replace our own learning
+
+The team decided how to answer the TA's cycle question and which cases to test. AI explained the approach and reviewed the code, but the trigger, the tests and the decisions behind them were written and checked by us.
