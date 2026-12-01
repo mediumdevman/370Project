@@ -70,7 +70,7 @@ For a normal album, the album artist and the song's primary artist are the same 
 
 - The trigger is only on UPDATE. A newly inserted genre has no sub-genres yet, so no chain can lead back to it, and the one insert case that could loop (a genre as its own parent) is already caught by the CHECK.
 
-- Tested in `db/tests.sql`: setting Rock's parent to Soft Rock (Rock → Soft Rock → Rock) fails with error 1644, setting Rock's parent to Emo (Rock → Emo → Punk Rock → Rock) fails with 1644, and setting Grunge's parent to Rock is allowed.
+- Tested in `db/tests.sql`: setting Rock's parent to Soft Rock (Rock → Soft Rock → Rock) fails with error 1644, setting Rock's parent to Emo (Rock → Emo → Punk Rock → Rock) fails with 1644, and setting Grunge's parent to Rock is allowed. Setting Grunge's parent to a genre that doesn't exist (999) fails with the normal foreign key error 1452. An earlier version of the trigger used `SELECT ... INTO` to move up the chain, which leaves the variable unchanged when no row is found, so a missing parent made the loop run forever; it now uses `SET cur = (SELECT ...)`, which gives NULL and ends the loop.
 
 ## Second pass on the new parts
 

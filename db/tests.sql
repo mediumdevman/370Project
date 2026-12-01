@@ -118,5 +118,6 @@ UPDATE GENRE SET parent_genre_id = 8 WHERE genre_id = 2; -- fails 1644 rock has 
 INSERT INTO GENRE (genre_id, genre_name, parent_genre_id) VALUES (104, 'Emo', 9); -- works, emo is under punk rock, which is a 3 parent chain
 UPDATE GENRE SET parent_genre_id = 104 WHERE genre_id = 2; -- fails 1644: rock cannot be a sub genre of emo because emo -> punk -> rock.
 UPDATE GENRE SET parent_genre_id = 2 WHERE genre_id = 5; -- works, grunge is a valid sub genre of rock
+UPDATE GENRE SET parent_genre_id = 999 WHERE genre_id = 5; -- fails 1452, parent doesnt exist (used to hang the trigger)
 
 ROLLBACK;

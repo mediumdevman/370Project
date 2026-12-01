@@ -109,9 +109,9 @@ BEGIN
 		IF cur = NEW.genre_id THEN 
 			SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a genre cannot be its own ancestor';
         END IF; 
-        SELECT parent_genre_id INTO cur
-        FROM GENRE
-        WHERE genre_id = cur; 
+        -- a subquery returns NULL if the parent doesn't exist, so the loop stops and the FK check then gives 1452
+        -- (SELECT ... INTO leaves cur unchanged when no row is found, which looped forever)
+        SET cur = (SELECT parent_genre_id FROM GENRE WHERE genre_id = cur);
     END WHILE; 
 END//
 
