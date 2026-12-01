@@ -99,4 +99,20 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'release_date cannot be in the future';
     END IF;
 END//
+
+-- TA feedback: block cycles in the genre hierarchy (A->B->A)
+CREATE TRIGGER trg_genre_parent_update BEFORE UPDATE ON GENRE
+FOR EACH ROW
+BEGIN
+	DECLARE cur INT DEFAULT NEW.parent_genre_id;
+    WHILE cur IS NOT NULL DO
+		IF cur = NEW.genre_id THEN 
+			SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a genre cannot be its own ancestor';
+        END IF; 
+        SELECT parent_genre_id INTO cur
+        FROM GENRE
+        WHERE genre_id = cur; 
+    END WHILE; 
+END//
+
 DELIMITER ;

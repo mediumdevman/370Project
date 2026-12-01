@@ -113,4 +113,10 @@ INSERT INTO ALBUM (album_id, album_name, made_by, release_date) VALUES (101, 'To
 INSERT INTO ALBUM (album_id, album_name, made_by, release_date) VALUES (102, 'No date', 1, NULL);
 UPDATE ALBUM SET release_date = '2030-01-01' WHERE album_id = 1;
 
+-- genre cycle tests (Addresses TA feedback) 
+UPDATE GENRE SET parent_genre_id = 8 WHERE genre_id = 2; -- fails 1644 rock has parent soft rock whos parent is rock so thats not right. 
+INSERT INTO GENRE (genre_id, genre_name, parent_genre_id) VALUES (104, 'Emo', 9); -- works, emo is under punk rock, which is a 3 parent chain
+UPDATE GENRE SET parent_genre_id = 104 WHERE genre_id = 2; -- fails 1644: rock cannot be a sub genre of emo because emo -> punk -> rock.
+UPDATE GENRE SET parent_genre_id = 2 WHERE genre_id = 5; -- works, grunge is a valid sub genre of rock
+
 ROLLBACK;

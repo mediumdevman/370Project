@@ -41,9 +41,9 @@ database with SQL DDL
 - Introduce a weak entity set 'Tracks' that enables us to determine the order of tracks on an album. This is a weak entity set because the songID and albumID both have meaning, but track# is nothing unless it is paired with an album. 
   - Update ERD to include this double boxed table and its relationship with the Album table (double diamond). In this case Track# is the partial key. 
   - Update the DDL to include the changes in the ERD
-  - Decide if the Song Table needs to include album_ID or if we can just give it Track# and then use a new relationship to determine a songs album.
+  - Decide if the Song Table needs to include album_ID or if we can just give it Track# and then use a new relationship to determine a song's album.
 - If we learn of ways to enforce data restrictions, update the SchemaV1.sql file to include these restrictions. 
-- Design a 'Follows' table that could model different Roles and M:M relationships in our data base. We will use Roles, which connect conceptual logic (an ARD element). We will use a composite primary key that consists of two unique user_ids's. 
+- Design a 'Follows' table that could model different Roles and M:M relationships in our database. We will use Roles, which connect conceptual logic (an ARD element). We will use a composite primary key that consists of two unique user_ids. 
   - Update the ERD to include the new table and relationships (Between tables and the user themselves)
   - Update the DDL to reflect the ERD changes
   - Test sample data and edge cases  
@@ -99,7 +99,7 @@ database with SQL DDL
 - Suggestion: if a song appears on a compilation album released by a different artist, who is that song's artist in our design, and is that what our system should say?
 
 **Response to the TA suggestion:** in our Sprint 1 design a song had no artist of its own. Its artist came from the album it was on (SONG → TRACK → ALBUM.made_by), so a song on a compilation by a different artist would show the compilation's artist, and a song on both its original album and a compilation would have had two artists. That is not what the system should say, so we fixed it. We added a `SONG_ARTIST` table (the Performed by relationship) that links each song to its own artist(s), with a `role` of primary or featured. `ALBUM.made_by` stays and now means the album artist, the credit for the release as a whole, so a compilation's album artist can differ from each song's artist. Features and collaborations on a song are now possible. An album still has only one album artist, and the schema can't require every song to have at least one artist (the song has to exist before its credit), so that is listed as a known limitation in `docs/requirements.md`.
- 
+
 **Status:**
 
 - S1 met: `parent_genre_id` on GENRE with RESTRICT and a CHECK against self-parenting, 3 sub-genres in the seed, missing parent (1452) and self-parent (3819) rejected in `db/tests.sql`, ERD updated (`docs/ERDv3.jpg`)
@@ -121,14 +121,14 @@ database with SQL DDL
 
 | # | Competency | Goal | How we measure it |
 | --- | --- | --- | --- |
-| F0 | Setup (loads data from CSV without loss) |Generate a CSV of users and ratings and load it with `LOAD DATA` | Row counts after loading match the CSV line counts. If row breaks a constraint it is rejected |
+| F0 | Setup (loads data from CSV without loss) | Generate a CSV of users and ratings and load it with `LOAD DATA` | Row counts after loading match the CSV line counts. If a row breaks a constraint it is rejected |
 | F1 | **ACID:** batches queries into atomic transactions | A song release feature: insert a SONG and its TRACK in one transaction, ROLLBACK if the track insert fails | If we force an error (like a duplicate track#) SONG's row count is unchanged |
 | F2 | **ACID:** identifies non-serializable schedules | A user rates a song while a report averages it. Write the schedule, draw the precedence graph, decide if it's conflict-serializable | Graph and verdict in `docs/query_analysis.md` |
-| F3 | **ACID:** selects minimal isolation levels | Two of us access the database at the same time and make changes that will affect the others query. We can make changes using `READ COMMITTED` and `REPEATABLE READ` to correct isolation levels to ensure data integrity| Screenshots of both sessions, plus a table giving each transaction's isolation level and why |
+| F3 | **ACID:** selects minimal isolation levels | Two of us access the database at the same time and make changes that will affect the other's query. We can make changes using `READ COMMITTED` and `REPEATABLE READ` to correct isolation levels to ensure data integrity | Screenshots of both sessions, plus a table giving each transaction's isolation level and why |
 | F4 | **Security:** privileges and the effect of revoking them | Make 3 users `reader`, `writer`, `admin` with GRANTs. This will enable us to have roles, as right now if you have access to the DB you are at the root and can do anything. We will REVOKE one privilege and show the effect | `reader`'s INSERT fails with error 1142, and works again after a GRANT |
 | F5 | **Security:** views that regulate access | View `public_song_ratings` (song, average, count) that hides user_id; `reader` can only read the view | `reader` can SELECT the view but gets 1142 on RATING; show whether an UPDATE through the view reaches the base table |
 | F6 | **Security:** stored procedures robust to SQL injection | Procedure `add_rating(user, song, rating)`; `writer` gets EXECUTE only, no direct INSERT | Passing `'1; DROP TABLE RATING'` fails safely; RATING still exists with the same row count |
-| F7 | **Query algorithms:** estimates the cost of physical operators | Estimate the cost of the S2 join with the lecture's formulas, then compare with `EXPLAIN ANALYZE` on the bulk data from F0 | Estimate and measured plan side by side in `docs/query_analysis.md`, with any difference explained |
+| F7 | **Query algorithms:** estimates the cost of physical operators | Estimate the cost of scanning RATING with the lecture's external memory (EM) model, then compare with `EXPLAIN ANALYZE` of the S2 query on the bulk data from F0 | Estimate and measured plan side by side in `docs/query_analysis.md`, with any difference explained |
 
 **Velocity:** we met all 8 Sprint 2 goals. F0, F3, F6 and F7 need more setup than a single query, so F1–F5 are core and F0, F6 and F7 are stretch.
 
