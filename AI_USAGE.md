@@ -85,6 +85,7 @@ The design decisions this sprint were made by the team: adding TRACK as a weak e
 The team made the design decisions and determined how each competency would be demonstrated. In particular, the decision to introduce `SONG_ARTIST` came from our own evaluation of the TA's feedback and our existing database design. The team chose the relationship structure, primary and featured artist roles, and the associated foreign key and deletion rules.
 
 AI was used to explain SQL concepts, check our implementation, review queries and constraints, and troubleshoot errors. We reviewed the suggested changes, ran the SQL scripts and tests ourselves, and checked the results against our expected outputs. The team remains responsible for understanding the queries, database design, and implementation decisions demonstrated in this submission.
+
 ## Sprint 3
 
 **Tool:** Claude (Anthropic)
@@ -92,6 +93,12 @@ AI was used to explain SQL concepts, check our implementation, review queries an
 ### What we used it for (Jackson: F0, F7, genre cycle trigger)
 
 - **Bulk data for F0.** AI wrote `db/data/generate_bulk.py`, a short script that generates `users_bulk.csv` and `ratings_bulk.csv` so we didn't have to type thousands of rows by hand. It includes two deliberately bad rows so `LOAD DATA` can show a rejection. Jackson edited the script (including the usernames) and generated the final CSVs himself.
+
+### What we used it for (Zachary: F4 to F6, Sprint 4 plan)
+
+- **F4 to F6.** AI drafted `db/security.sql` (the three users and their GRANTs, the `public_song_ratings` view and the `add_rating` procedure) from our Sprint 3 plan, and tested each demo step as each user.I chose what each user should be allowed to see, ran the script and the demo, and checked every error code before committing.
+- **Reviewing Jackson's PR.** AI tested PR #23 and found that the genre cycle trigger looped forever when the new parent didn't exist. Jackson fixed it.
+- **Sprint 4 plan.** AI drafted the plan from the Analysing Query Algorithms competencies on Brightspace. I picked the goals and the tests.
 
 ### How this did not replace our own learning
 

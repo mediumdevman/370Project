@@ -132,6 +132,46 @@ database with SQL DDL
 
 **Velocity:** we met all 8 Sprint 2 goals. F0, F3, F6 and F7 need more setup than a single query, so F1–F5 are core and F0, F6 and F7 are stretch.
 
+**Status:**
+
+<!-- F0-F3 and F7 status lines go here (Maren, Jackson) -->
+- F4 met: `reader`, `writer` and `admin` in `db/security.sql`. reader's INSERT into GENRE fails with 1142, works after `GRANT INSERT`, and fails with 1142 again after `REVOKE`
+- F5 met: view `public_song_ratings` (song, average, number of ratings, no user_id). reader can SELECT the view but gets 1142 on RATING. An UPDATE through the view fails with 1288 (not updatable) because it uses AVG and GROUP BY, so no change can reach RATING through it
+- F6 met: procedure `add_rating(user, song, rating)`, writer has EXECUTE only so a direct INSERT gets 1142. `CALL add_rating('1; DROP TABLE RATING', 3, 4.0)` fails with 1265 because the input is bound to an INT parameter, and RATING still has 23 rows
+- TA suggestion addressed: genre cycles (A parent of B, B parent of A) are now blocked by the trigger `trg_genre_parent_update`, see finding 9 in `docs/design_quality.md`
+
+### Sprint 4 (next, hypothetical)
+
+**Current limitation:** we can measure a query after it runs (F7), but we can't predict its cost beforehand or explain why MySQL picked a plan, so our indexes are still chosen by trial and error (Data Analytics level 4 in the course-level competencies on Brightspace: optimising queries to map onto efficient physical operators). F7 only covered a full scan of RATING, not index lookups, inserts or other plans for the same query. We also have no way to get the data back after a crash (Back-end Engineering level 1: ACID behaviour, which includes restoring a database from a log).
+
+**Plan:** one goal per module competency in Analysing Query Algorithms, plus one carried over course-level competency. Written analysis goes in `docs/query_analysis.md`, and every estimate is checked against MySQL on the bulk data from F0 (13,001 ratings).
+
+| # | Competency | Goal | How we measure it |
+| --- | --- | --- | --- |
+| P1 | **Applies the external memory model:** analyses lookup and range query I/O's in a B+-tree using the I/O model | Work out the fan-out and height of the B+-tree for the `song_id` index on RATING, then estimate the I/O's for a lookup (`song_id = 8`) and a range query (`song_id BETWEEN 8 AND 10`) | Estimates written next to a full scan (131 blocks from F7). EXPLAIN uses the index for both queries, and the rows it reads (`Handler_read_next` after `FLUSH STATUS`) match the estimated number of matching ratings |
+| P2 | **Understands index design:** analyses basic insert query I/O's in a B+-tree using the I/O model | Estimate the I/O's for inserting the 12,978 bulk ratings with 0, 1 and 2 secondary indexes on RATING (including leaf splits) | Estimate table in the doc, then time `db/load_bulk.sql` with 0, 1 and 2 indexes. The ordering of the times matches the ordering of the estimates |
+| P3 | **Converts SQL to plans:** enumerates equivalent logical query plans from a SQL query | Draw the naive logical plan for the S2 query (average rating per album) and derive 3 equivalent plans with algebraic rules (different join order, selection pushed down, projection pushed down) | Each plan is written as a SQL query (with `STRAIGHT_JOIN` to force the join order) and all 4 return the same rows as S2 on the seed: DAMN. 4.67, After Hours 4.25, Nevermind 4.25, Pablo Honey 4.17, 1989 3.70 |
+| P4 | **Optimises physical queries:** analyses the physical plan efficacy of pushing selections through joins | Add a selective filter to S2 (only ratings of 4.5 or more) and estimate the I/O's and intermediate result sizes with the filter applied before vs after the joins | Estimated intermediate sizes are within 2x of the `rows` in `EXPLAIN ANALYZE`, and the doc says which plan MySQL picked and why |
+| P5 | **Back-end level 1 (carried over):** can manually restore a database from a log file | Turn on the binary log, make some ratings, drop RATING, then rebuild it from a backup plus `mysqlbinlog` | RATING's row count and a checksum (`CHECKSUM TABLE RATING`) match the values taken before the drop |
+
+Anything from Sprint 3 that was missed carries over as well, before these.
+
+**Velocity:** P1 to P4 are written analysis on data we already have plus a few short queries, so they are core. P5 needs server configuration, so it is stretch. This is 5 goals instead of 8 because the estimates take longer to check than a single query.
+
+### Beyond this course
+
+How each of us plans to keep building the course-level competencies after CSC 370, and how we would measure it.
+
+The levels come from the course-level competencies on Brightspace. Each competency has numbered levels, and the course works up through them:
+
+- **Back-end Engineering** level 1 is ACID behaviour (transactions, serializable schedules, restoring from a log). Level 2 is a multi-user database (privileges and revoking them, views for privacy, isolation levels). Level 3 is a robust data access API (stored procedures, protection against SQL injection, ORMs, closing connections properly, pushing logic into the database).
+- **Data Analytics** goes from level 1 (basic SQL) to level 4 (optimising queries for efficient physical operators, e.g. choosing indexes from the query plan).
+- **Data Modelling** goes from level 1 (storing data in tables) to level 4 (designing real-world databases with privacy, access patterns and extensibility in mind).
+
+**Zachary:** I want to keep working on Back-end Engineering, since that is where I reached level 2 this term (F4 privileges and F5 views, plus isolation levels in F3) and only touched level 3 (F6, a stored procedure that is safe from SQL injection). The next step is putting a small app in front of SONG_LOG, or a database in a co-op or personal project, where the app connects as a limited user like `writer` instead of root and only calls stored procedures or parameterised queries. I would measure it with the level 3 list: no SQL in the app is built by joining strings, every connection is closed when it's done, and I can point to at least one piece of logic I moved into the database instead of the app code. For Data Analytics, I'd check slow queries in that project with EXPLAIN before adding indexes, and keep a short note of the estimate vs the real plan, the way we did in F7.
+
+<!-- Maren and Jackson: add your paragraph here -->
+
 ## Setup
 
 ```bash
