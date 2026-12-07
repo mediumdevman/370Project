@@ -1,6 +1,6 @@
 # Design Quality Review
 
-Sprint 1 goal G7, updated in Sprint 2. We checked our ERD and schema against the Batini design criteria from lecture 10, Improving Conceptual Designs (completeness, correctness, minimality, expressiveness, readability, self-explanation, extensibility, normality). For each one we wrote down what we found and whether we changed anything.
+Sprint 1 goal G7, updated in Sprint 2 and Sprint 3. We checked our ERD and schema against the Batini design criteria from lecture 10, Improving Conceptual Designs (completeness, correctness, minimality, expressiveness, readability, self-explanation, extensibility, normality). For each one we wrote down what we found and whether we changed anything.
 
 ## Multiplicity assumptions
 
@@ -62,7 +62,7 @@ For a normal album, the album artist and the song's primary artist are the same 
 - role as a separate lookup table (rejected). Role has two values, so we used an ENUM('primary', 'featured') with a default of 'primary'. The trade-off is that adding a role later such as producer needs an ALTER TABLE, and ENUM is MySQL-specific.
 - Total participation of Song in Performed by (known limitation). Every song should have at least one artist, but a plain constraint can't enforce it because the song row has to exist before its SONG_ARTIST row. This would have to be checked by the application, so the schema allows a song with no artist.
 
-### 9. Correctness: cycles in genres table (changed)
+### 9. Correctness: cycles in genres table (changed, Sprint 3)
 
 - The TA asked whether genre A could be the parent of B while B is also the parent of A. In Sprint 2 the answer was yes. The CHECK `chk_genre_different_parent` only stops a genre being its own direct parent, and the foreign key only checks that the parent exists. Each row on its own looked valid, so a loop like Rock → Soft Rock → Rock could be saved. A cycle breaks the meaning of a hierarchy: following parents upward from Soft Rock would never reach a top-level genre.
 

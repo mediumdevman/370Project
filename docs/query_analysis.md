@@ -33,7 +33,7 @@ In the EM model, work in memory is free and each 4 KB block read from disk costs
 
 So a full sequential scan of RATING costs about **131 block I/Os**.
 
-Checking that with the real storage size: 540,672 / 4096 = 132 blocks, which is almost the same as the estimate. The differences come from extra data that does not correspond to a rating ruple (breifly mentioned in lecture notes). MySQL stores data in 16 KB pages, not 4 KB, so the real table is 540,672 / 16,384 = **33 pages**, and a real scan reads about a quarter as many pages as the model's 4 KB blocks.
+Checking that with the real storage size: 540,672 / 4096 = 132 blocks, which is almost the same as the estimate. The differences come from extra data that does not correspond to a rating tuple (briefly mentioned in lecture notes). MySQL stores data in 16 KB pages, not 4 KB, so the real table is 540,672 / 16,384 = **33 pages**, and a real scan reads about a quarter as many pages as the model's 4 KB blocks.
 
 ### What MySQL actually did
 
@@ -80,7 +80,7 @@ The whole query took about 34 ms, and the RATING step about 23 ms.
 
 MySQL did not scan RATING. For each of the 14 tracks it used the `song_id` index to jump straight to that song's ratings. But 14 lookups × about 929 ratings = 13,001 rows, which is the whole table. Almost every rating belongs to a song on a non-single album, so the query needs nearly all of RATING anyway, and the index doesn't skip much in the end. In the EM model this could cost more than a scan. `song_id` is a secondary index and does not contain the `rating` column, so for each match MySQL goes back to the table itself to read the rating. Those reads follow the order of the index, not the order stored on the disk. In the worst case each of the 13,001 rows is a separate block read, compared with 131 blocks for one sequential scan.
 
-The real query is still fast because RATING is only about 528 KB, so it fits in MySQL's memory. After the first reads the blocks are already in memory, and in the EM model work in memory is free. The EM model assumes that every read goes to disk, which is true for a table larger than memory but not for ours in this case. \
+The real query is still fast because RATING is only about 528 KB, so it fits in MySQL's memory. After the first reads the blocks are already in memory, and in the EM model work in memory is free. The EM model assumes that every read goes to disk, which is true for a table larger than memory but not for ours in this case.
 
 ### Possible improvement
 
