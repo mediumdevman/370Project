@@ -100,6 +100,12 @@ AI was used to explain SQL concepts, check our implementation, review queries an
 - **Reviewing Jackson's PR.** AI tested PR #23 and found that the genre cycle trigger looped forever when the new parent didn't exist. Jackson fixed it.
 - **Sprint 4 plan.** AI drafted the plan from the Analysing Query Algorithms competencies on Brightspace. I picked the goals and the tests.
 
+### What we used it for (Maren: F1–F3)
+
+- **F1 – Song release transaction.** AI double-checked my transaction implementation and rollback behaviour when a duplicate track number was inserted. I tested the failure case and verified that the SONG count remained unchanged.
+- **F2 – Concurrency schedule analysis.** AI double-checked my rate-while-averaging schedule analysis, including the precedence graph and serializability verdict. I reviewed the reasoning and documented the results in `docs/query_analysis.md`.
+- **F3 – Isolation levels.** AI double-checked my concurrent transaction tests under READ COMMITTED and REPEATABLE READ. I verified the results and captured screenshots of both sessions, along with my comparison of the two isolation levels.
+
 ### How this did not replace our own learning
 
 The team decided how to answer the TA's cycle question and which cases to test. AI explained the approach and reviewed the code, but the trigger, the tests and the decisions behind them were written and checked by us.

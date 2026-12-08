@@ -14,6 +14,8 @@ This is a file to document the development of our CSC370 Database Project. It co
 - `db/seed.sql` — sample data for demoing the schema
 - `db/tests.sql` — tests for every constraint, ON DELETE rule and trigger
 - `db/queries.sql` — Sprint 2 queries, each with its expected output in a comment
+- `db/transactions.sql` — the `release_song` procedure, one atomic transaction for SONG, SONG_ARTIST and TRACK, with its rollback demo (F1)
+- `db/isolation_demo.sql` — steps to paste into two terminals for the READ COMMITTED vs REPEATABLE READ demo (F3)
 - `docs/erd.md` — entity-relationship diagram and design notes
 - `docs/normalization.md` — functional dependency and BCNF reasoning
 - `docs/requirements.md` — requirements and where each one shows up in the design
@@ -73,7 +75,7 @@ database with SQL DDL
 - FDs and BCNF proofs for TRACK and FOLLOWS in `docs/normalization.md`
 - 8 tables total
 
-### Sprint 2 (this submission)
+### Sprint 2 (done)
 
 **Current limitation:** SONG_LOG can store and protect data, but it can't answer a single question a user would ask. After Sprint 1 there are 8 tables, constraints and tests, and zero queries. A rule from Sprint 1 also can't be enforced with a CHECK (release date not in the future). Genres are flat, so there is no way to say one genre is a sub-genre of another.
 
@@ -116,7 +118,7 @@ database with SQL DDL
 - TA suggestion addressed: `SONG_ARTIST(song_id, artist_id, role)` with primary key (song_id, artist_id), a song's credits deleted with the song (CASCADE) and an artist who is still credited can't be deleted (RESTRICT). Every song is seeded with its artist, and the constraints and delete rules are tested in `db/tests.sql`. Added R23 to `docs/requirements.md`, the BCNF proof in `docs/normalization.md`, and findings 6-8 in `docs/design_quality.md`
 - 9 tables total
 
-### Sprint 3 (next)
+### Sprint 3 (this submission)
 
 **Current limitation:** SONG_LOG only works for one trusted user. Anyone connected can change any table, a change that takes more than one statement can be left half done, and with 14 songs we can't tell whether a query is actually efficient.
 
@@ -137,8 +139,10 @@ database with SQL DDL
 
 **Status:**
 
-<!-- F1-F3 status lines go here (Maren) -->
 - F0 met: `db/data/users_bulk.csv` (2,000 users) and `db/data/ratings_bulk.csv` (12,980 rows) loaded with `db/load_bulk.sql` using `LOAD DATA LOCAL INFILE ... IGNORE`. 2,000 users and 12,978 ratings loaded, and the 2 bad rows were rejected with warnings 1452 (song 99 doesn't exist) and 3819 (rating 6.0). Totals are 2,005 users and 13,001 ratings, matching the seed plus the CSV
+- F1 met: procedure `release_song` in `db/transactions.sql` inserts the SONG, its SONG_ARTIST credit and its TRACK in one transaction, with an EXIT HANDLER that rolls back and re-raises the error. Releasing 'Bad Blood' as track 2 of 1989 (already Blank Space) fails with 1062 and SONG, SONG_ARTIST and TRACK stay at 14, 14 and 15 rows. Without the transaction the same mistake leaves an orphaned song with no album. As track 8 it commits all three rows. We put it in its own file instead of `db/queries.sql` (as the plan said) so the Sprint 2 expected outputs stay the same, and the script removes the song again at the end
+- F2 met: schedule r2(A); r1(A); w1(A); c1; r2(A); c2 for a report that averages song 5 and then lists its ratings while user 4 changes theirs. The precedence graph has a cycle (T2 → T1 → T2), so it is not conflict-serializable, and the report shows 4.25 next to ratings that average 4.625. Written up in `docs/query_analysis.md`
+- F3 met: two sessions at once (`db/isolation_demo.sql`). At READ COMMITTED the report's second read sees the new rating (4.25 then 4.625); at REPEATABLE READ both reads give 4.25 and the rating still commits straight away. Chosen levels: READ COMMITTED for writers and one-statement reads, REPEATABLE READ for the two-statement report, and not SERIALIZABLE because it makes the UPDATE wait for the report. Table and screenshots in `docs/query_analysis.md`
 - F7 met (reduced scope): EM-model estimate of 131 blocks (4 KB) to scan RATING, cross-checked against 132 blocks and 33 InnoDB 16 KB pages, compared with `EXPLAIN ANALYZE` of the S2 query on the bulk data (14 index lookups on `song_id`, 13,001 rows, about 34 ms) in `docs/query_analysis.md`. The join cost formulas (NLJ and BNLJ) were removed from the course final, so we used the EM model itself instead
 - F4 met: `reader`, `writer` and `admin` in `db/security.sql`. reader's INSERT into GENRE fails with 1142, works after `GRANT INSERT`, and fails with 1142 again after `REVOKE`
 - F5 met: view `public_song_ratings` (song, average, number of ratings, no user_id). reader can SELECT the view but gets 1142 on RATING. An UPDATE through the view fails with 1288 (not updatable) because it uses AVG and GROUP BY, so no change can reach RATING through it
@@ -177,7 +181,7 @@ The levels come from the course-level competencies on Brightspace. Each competen
 
 **Jackson:** Over this project I worked mostly on the data model and on checking how queries actually run: the TRACK weak entity (Sprint 1), sub-genres with a recursive relationship and the trigger that blocks genre cycles (Sprint 2 S1 and the TA feedback), the index on song titles with EXPLAIN before and after (S5), loading bulk data from CSV (F0), and comparing an external memory estimate with EXPLAIN ANALYZE (F7). That puts me around level 3 in Data Modelling and level 3 in Data Analytics, with a first look at level 4 through F7. Next I want to build up Back-end Engineering and the query side that feeds front ends and data visualizations. In the new year I hope to work with UVic Online (through my position at Computer Help Desk) to develop their TeamDynamix data pipeline, which uses SQL and Azure Data Lakes to help senior staff members understand the IT needs of the school at large. There I want to practice level 2 and 3 Back-end Engineering properly: giving each part of the pipeline its own limited account instead of a shared admin login, using views so reports only see the columns they need, and using parameterised queries or stored procedures instead of building SQL from strings. For the front-end side, I want to write queries that return data already shaped for a dashboard (Data Analytics level 2), instead of reshaping it in application code. I also hope to learn how to connect SQL queries to Power BI and use them to create informative dashboards. I would measure it with checks like the ones we used here: no report or tool connects with admin rights, every slow query has an EXPLAIN on file with a note on what we changed, and each dashboard's query gives the expected numbers on a known test set before it goes live.
 
-<!-- Maren: add your paragraph here -->
+**Maren:** Most of my work was in Data Modelling and the ACID side of Back-end Engineering: the ERD, FOLLOWS and the TRACK weak entity in Sprint 1, the SONG_ARTIST relationship in answer to the TA's compilation question in Sprint 2, and transactions, schedules and isolation levels this sprint (F1 to F3). That puts me around level 3 in Data Modelling and at level 1 to 2 in Back-end Engineering. F3 changed how I think about a database: a query can be correct on its own and still give a wrong answer when someone else is using the data at the same time. To keep building on that, in any project with a database (other courses, co-op or my own projects) I want to write every change that touches more than one table as a transaction that rolls back on error, and pick an isolation level for each kind of transaction on purpose instead of leaving the default. I would measure it with checks like the ones we used here: for every multi-table change there is a test that forces it to fail halfway and shows nothing was left behind, and for every report that reads the same data twice I can say which level it runs at and show a two-session test where it stays consistent.
 
 ## Setup
 
@@ -185,6 +189,7 @@ The levels come from the course-level competencies on Brightspace. Each competen
 mysql -u root -p < db/schemaV1.sql
 mysql -u root -p < db/seed.sql
 mysql -u root -p --force -vvv SONG_LOG < db/tests.sql
+mysql -u root -p --force -vvv < db/transactions.sql   # F1: the two 1062 errors are part of the demo; F3 steps are in db/isolation_demo.sql
 mysql -u root -p < db/security.sql          # F4-F6: run the demo steps in its comments before queries.sql
 mysql -u root -p -vvv < db/queries.sql      # S4 changes data, so run it after the F6 demo
 
