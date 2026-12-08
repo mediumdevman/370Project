@@ -77,7 +77,7 @@ You can see the problem in the report itself. It says the average is 4.25, then 
 
 At READ COMMITTED every statement takes a new snapshot of committed data, so B's second statement sees A's commit. This is the F2 schedule happening for real: the report shows an average of 4.25 next to ratings that average 4.625.
 
-*(Screenshot: both terminals, run 1)*
+![F3 run 1: READ COMMITTED](f3_run1.png)
 
 ### Run 2: report at REPEATABLE READ
 
@@ -91,7 +91,7 @@ At READ COMMITTED every statement takes a new snapshot of committed data, so B's
 
 At REPEATABLE READ InnoDB takes one snapshot at the transaction's first read and every later read in that transaction uses it. B's two reads agree with each other, so the report is the same as if T2 had run entirely before T1 (serial order T2, T1). A was never blocked: its UPDATE committed straight away, and B sees the new value as soon as the report ends (step 5).
 
-*(Screenshot: both terminals, run 2)*
+![F3 run 2: REPEATABLE READ](f3_run2.png)
 
 ### Chosen isolation levels
 
